@@ -8,3 +8,5 @@ torch
 PyAudioWPatch
 psutil
 numpy
+PyQt5
+PyQtWebEngine
