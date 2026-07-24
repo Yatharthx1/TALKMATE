@@ -61,6 +61,9 @@ venv.bak/
 
 # User-specific config
 talkmate/config/settings.json
+talkmate_settings.json
+tmp_model/
+talkmate_exports/
 
 # IDEs and editors
 .idea/
