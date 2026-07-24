@@ -1,0 +1,8 @@
+PyAudioWPatch
+numpy
+pytest
+torch
+torchaudio
+speechbrain
+faster-whisper
+`   

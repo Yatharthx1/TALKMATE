@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TalkMate Control Center</title>
+    <link rel="stylesheet" href="/static/dashboard.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <aside class="sidebar glass-panel">
+            <div class="brand">
+                <div class="logo-icon"><i class="fa-solid fa-microphone-lines"></i></div>
+                <h2>TalkMate</h2>
+                <span class="badge">PRO</span>
+            </div>
+            
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active" data-target="general">
+                    <i class="fa-solid fa-sliders"></i> General
+                </a>
+                <a href="#" class="nav-item" data-target="audio">
+                    <i class="fa-solid fa-headphones"></i> Audio Input
+                </a>
+                <a href="#" class="nav-item" data-target="appearance">
+                    <i class="fa-solid fa-palette"></i> Appearance
+                </a>
+                <a href="#" class="nav-item" data-target="ai">
+                    <i class="fa-solid fa-brain"></i> AI Models
+                </a>
+            </nav>
+            
+            <div class="status-card">
+                <div class="status-indicator online"></div>
+                <div class="status-text">
+                    <strong>Engine Status</strong>
+                    <span>Live & Listening</span>
+                </div>
+            </div>
+
+            <div class="launch-actions" style="margin-top: 20px; display: flex; flex-direction: column; gap: 10px;">
+                <button id="launch-qt-btn" class="btn primary-btn" style="text-align: center; background: #6d28d9; border: none; font-weight: bold;">
+                    <i class="fa-solid fa-desktop"></i> <span id="qt-btn-text">Launch Desktop Overlay</span>
+                </button>
+                <a href="/transcript" target="_blank" class="btn primary-btn" style="text-align: center; text-decoration: none; background: #475569;">
+                    <i class="fa-solid fa-list-ol"></i> Open Full Transcript
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="content-area">
+            <header class="top-bar">
+                <h1>Control Center</h1>
+                <button id="save-btn" class="btn primary-btn"><i class="fa-solid fa-floppy-disk"></i> Save Settings</button>
+            </header>
+
+            <div class="settings-content glass-panel">
+                <!-- General Settings -->
+                <section id="general" class="settings-section active">
+                    <h3>General Preferences</h3>
+                    <p class="section-desc">Manage core application behavior.</p>
+                    
+                    <div class="setting-group">
+                        <div class="setting-header">
+                            <label>Enable Subtitles</label>
+                            <span class="desc">Toggle the main transcription engine on or off.</span>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="setting-subtitles-enabled" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    
+                    <div class="setting-group">
+                        <div class="setting-header">
+                            <label>Enable Speaker Detection</label>
+                            <span class="desc">Identify and label different speakers automatically using ECAPA-TDNN.</span>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="setting-speaker-detection" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="setting-group">
+                        <div class="setting-header">
+                            <label>Enable Vibe Detection</label>
+                            <span class="desc">Analyze sentiment and pop emojis next to subtitles.</span>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="setting-vibe-detection" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </section>
+
+                <!-- Audio Settings -->
+                <section id="audio" class="settings-section">
+                    <h3>Audio Routing</h3>
+                    <p class="section-desc">Control which apps are captured by the loopback engine.</p>
+                    
+                    <div class="setting-group">
+                        <div class="setting-header">
+                            <label>Enable System Audio</label>
+                            <span class="desc">Capture audio coming from your desktop/speakers.</span>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="setting-system-enabled" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="setting-group">
+                        <div class="setting-header">
+                            <label>Enable Microphone</label>
+                            <span class="desc">Capture audio coming from your default microphone.</span>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="setting-mic-enabled">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="setting-group">
+                        <div class="setting-header">
+                            <label>Capture Device</label>
+                            <span class="desc">Select the audio output device to intercept via loopback.</span>
+                        </div>
+                        <div class="device-select-wrapper">
+                            <select class="custom-select" id="setting-audio-device">
+                                <option value="-1">Loading devices...</option>
+                            </select>
+                            <button class="btn-icon" id="refresh-devices-btn" title="Refresh devices">
+                                <i class="fa-solid fa-arrows-rotate"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                </section>
+
+                <!-- Appearance Settings -->
+                <section id="appearance" class="settings-section">
+                    <h3>Subtitle Aesthetics</h3>
+                    <p class="section-desc">Customize how the text renders on your overlay.</p>
+                    
+                    <div class="setting-group">
+                        <div class="setting-header">
+                            <label>Character Limit</label>
+                            <span class="desc">Maximum characters allowed on screen before old words disappear.</span>
+                        </div>
+                        <div class="slider-container">
+                            <input type="range" id="setting-char-limit" min="15" max="150" value="25">
+                            <span class="slider-val" id="val-char-limit">25</span>
+                        </div>
+                    </div>
+
+                    <div class="setting-group">
+                        <div class="setting-header">
+                            <label>Font Size</label>
+                            <span class="desc">Base size of the subtitle text.</span>
+                        </div>
+                        <div class="slider-container">
+                            <input type="range" id="setting-font-size" min="20" max="120" value="48">
+                            <span class="slider-val" id="val-font-size">48px</span>
+                        </div>
+                    </div>
+                    
+                    <div class="setting-group">
+                        <div class="setting-header">
+                            <label>Primary Color</label>
+                        </div>
+                        <input type="color" id="setting-primary-color" value="#ffffff" class="color-picker">
+                    </div>
+                </section>
+                
+                <!-- AI Models -->
+                <section id="ai" class="settings-section">
+                    <h3>AI Engine Config</h3>
+                    <p class="section-desc">Tune the underlying deep learning models.</p>
+                    
+                    <div class="setting-group">
+                        <div class="setting-header">
+                            <label>Whisper Model Size</label>
+                            <span class="desc">Larger models are more accurate but require a powerful GPU.</span>
+                        </div>
+                        <select class="custom-select" id="setting-whisper-model">
+                            <option value="tiny.en">Tiny (Fastest)</option>
+                            <option value="base.en">Base</option>
+                            <option value="small.en">Small</option>
+                            <option value="medium.en" selected>Medium (Recommended)</option>
+                            <option value="large-v3">Large V3 (Most Accurate)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="setting-group">
+                        <div class="setting-header">
+                            <label>Compute Device</label>
+                        </div>
+                        <select class="custom-select" id="setting-compute-device">
+                            <option value="auto">Auto (Detect CUDA)</option>
+                            <option value="cuda" selected>NVIDIA GPU (CUDA)</option>
+                            <option value="cpu">CPU Only</option>
+                        </select>
+                    </div>
+                </section>
+                
+            </div>
+        </main>
+    </div>
+    
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden">
+        <i class="fa-solid fa-circle-check"></i> Settings saved successfully!
+    </div>
+
+    <script src="/static/dashboard.js"></script>
+</body>
+</html>

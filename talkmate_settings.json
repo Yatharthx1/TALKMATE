@@ -1,0 +1,13 @@
+{
+  "subtitles_enabled": true,
+  "speaker_detection": true,
+  "vibe_detection": false,
+  "mic_enabled": false,
+  "system_enabled": true,
+  "audio_device": "22",
+  "char_limit": 50,
+  "font_size": 39,
+  "primary_color": "#ffffff",
+  "whisper_model": "medium.en",
+  "compute_device": "cuda"
+}

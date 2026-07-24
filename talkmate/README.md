@@ -1,0 +1,3 @@
+# TALKMATE
+
+TALKMATE is a real-time conversation intelligence engine built on an event-driven, modular architecture. Every component — Input Manager, Audio Analyzer, Speaker Engine, Transcription Engine, Timeline Engine, Output Manager, and UI — runs as an independent worker communicating exclusively through a central EventBus (publish/subscribe). This design keeps modules decoupled, individually replaceable, and naturally parallelisable. **V1 implements only the Input Manager** (WASAPI loopback capture of system audio on Windows, emitting fixed-size mono 16-bit PCM frames as `AudioFrameReceived` events) and the shared EventBus; the remaining modules are stubbed as empty packages ready for future development.

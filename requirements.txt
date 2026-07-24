@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+websockets
+faster-whisper
+speechbrain==1.1.0
+torchaudio
+torch
+PyAudioWPatch
+psutil
+numpy
