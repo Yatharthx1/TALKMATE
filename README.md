@@ -22,7 +22,6 @@ TalkMate features a **Pure Feeling Vibe Engine** powered by local vector embeddi
 - 🗣️ **Smart Speaker Diarization**: Isolates and color-codes distinct speakers in real-time.
 - 🧠 **Pure Feeling Vibe Engine v8.0**: Evaluates the true emotional feeling, mood, and tone of dialogue instead of literal object nouns.
   - Features dedicated emotional anchors for cold flexes (`😏`), royal roasts (`🤌`), disrespect (`🖕`), clowning (`🤡`), lethal menaces (`☠️`), hype (`🔥`), and snake betrayals (`🐍`).
-- ⌛ **20-Turn Deep Narrative Context Window**: Maintains a 20-turn sliding vector memory window ($\text{decay\_factor} = 0.80$) to understand conversation trajectories without performance overhead (<8ms latency).
 - ✨ **Twemoji HD Vector SVG Rendering**: Subtitle overlays display crisp, modern vector emojis styled inline to match text font sizes.
 - 🛡️ **Anti-Clutter & Smart Suppression**: Automatic suppression of neutral filler sentences, repeating emojis, and incomplete trailing fragments.
 - 📺 **Multi-Client Viewports**:
