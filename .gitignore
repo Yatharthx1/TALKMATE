@@ -71,6 +71,10 @@ talkmate_exports/
 *.swp
 *.swo
 
+# Logs and Transcripts
+*.log
+TalkMate_Transcript_*.txt
+
 # OS generated files
 .DS_Store
 .DS_Store?

@@ -6,6 +6,7 @@ if not exist .venv\Scripts\activate.bat (
 )
 
 call .venv\Scripts\activate.bat
-echo Starting TalkMate Server...
+echo Starting TalkMate Server & Dashboard...
+start "" "http://localhost:8000/dashboard"
 python talkmate\scripts\run_ui.py
 pause

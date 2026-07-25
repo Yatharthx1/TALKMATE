@@ -96,7 +96,11 @@ if __name__ == "__main__":
     pipeline_thread = threading.Thread(target=start_pipeline, daemon=True)
     pipeline_thread.start()
     
-    # 2. Boot up the Lightning-Fast ASGI Server on the main thread
+    # 2. Automatically launch Dashboard in Browser
+    import webbrowser
+    threading.Timer(1.5, lambda: webbrowser.open("http://localhost:8000/dashboard")).start()
+
+    # 3. Boot up the Lightning-Fast ASGI Server on the main thread
     print("\n=============================================")
     print("  TALKMATE UI SERVER IS LIVE! (Ready)")
     print("  OBS Overlay:  http://localhost:8000")

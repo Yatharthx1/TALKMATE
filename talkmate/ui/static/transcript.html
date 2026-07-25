@@ -6,6 +6,7 @@
     <title>TalkMate Full Transcript</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@twemoji/api@14.0.2/dist/twemoji.min.js" crossorigin="anonymous"></script>
     <style>
         :root {
             --bg: #0f172a;
@@ -101,6 +102,21 @@
             color: var(--text-dim);
             margin-top: 4px;
         }
+
+        /* Modern WhatsApp/Instagram Twemoji inline blending styling */
+        img.emoji {
+            height: 1.1em;
+            width: 1.1em;
+            margin: 0 0.1em;
+            vertical-align: -0.12em;
+            display: inline-block;
+        }
+
+        .emoji-punchline {
+            display: inline;
+            font-size: inherit;
+            margin-left: 4px;
+        }
         
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(10px); }
@@ -121,6 +137,6 @@
         <!-- Messages appear here -->
     </div>
 
-    <script src="/static/transcript.js?v=5"></script>
+    <script src="/static/transcript.js?v=7"></script>
 </body>
 </html>

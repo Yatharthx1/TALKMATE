@@ -3,7 +3,7 @@ Smoke test — End-to-End Vibe Test.
 
 Hooks up:
 InputManager -> AudioAnalyzer -> SpeakerEngine -> TranscriptionEngine -> TimelineEngine
-AND VibeEngine (Qwen-2.5-0.5B-Instruct).
+AND VibeEngine (Local Semantic Vector Engine).
 
 Usage:
     cd C:\\Users\\YATHARTH\\Desktop\\TALKMATE

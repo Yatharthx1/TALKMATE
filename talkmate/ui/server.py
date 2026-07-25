@@ -147,11 +147,10 @@ def launch_overlay():
             
         script_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "scripts", "overlay_qt.py")
         
-        python_exec = sys.executable.replace("python.exe", "pythonw.exe")
-        if not os.path.exists(python_exec):
-            python_exec = sys.executable
+        python_exec = sys.executable
+        creation_flags = 0x08000000 if sys.platform == "win32" else 0  # CREATE_NO_WINDOW
             
-        _overlay_process = subprocess.Popen([python_exec, script_path], creationflags=0x00000008)
+        _overlay_process = subprocess.Popen([python_exec, "-m", "talkmate.scripts.overlay_qt"], creationflags=creation_flags)
         return {"status": "success"}
     except Exception as e:
         return {"status": "error", "message": str(e)}

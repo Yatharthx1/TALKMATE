@@ -48,14 +48,24 @@ ws.onmessage = function (event) {
 
     // ─── Vibe (emoji) ───
     if (data.type === 'VibeDetected') {
-        vibeCache[data.payload.utterance_id] = data.payload.emojis;
-        // Try to attach immediately if the row exists
-        const row = document.querySelector(`[data-utt="${data.payload.utterance_id}"]`);
-        if (row && row.dataset.status === 'final' && !row.querySelector('.emoji-punchline')) {
-            const em = document.createElement('span');
-            em.className = 'emoji-punchline';
-            em.textContent = data.payload.emojis;
-            row.querySelector('.sub-text').appendChild(em);
+        const payload = data.payload;
+        vibeCache[payload.utterance_id] = payload.emojis;
+        const row = document.querySelector(`[data-utt="${payload.utterance_id}"]`);
+        if (row) {
+            const textEl = row.querySelector('.sub-text');
+            if (textEl) {
+                let em = textEl.querySelector('.emoji-punchline');
+                if (!em) {
+                    em = document.createElement('span');
+                    em.className = 'emoji-punchline';
+                    textEl.appendChild(em);
+                }
+                if (em.dataset.lastEmojis !== payload.emojis) {
+                    em.dataset.lastEmojis = payload.emojis;
+                    em.textContent = payload.emojis;
+                    if (window.twemoji) twemoji.parse(em, { folder: 'svg', ext: '.svg' });
+                }
+            }
         }
         return;
     }
@@ -163,14 +173,19 @@ ws.onmessage = function (event) {
         row.dataset.status = item.status;
 
         // Check vibe cache
-        if (item.status === 'final' && vibeCache[item.utterance_id]) {
-            if (!row.querySelector('.emoji-punchline')) {
-                const em = document.createElement('span');
+        if (vibeCache[item.utterance_id]) {
+            let em = textEl.querySelector('.emoji-punchline');
+            if (!em) {
+                em = document.createElement('span');
                 em.className = 'emoji-punchline';
-                em.textContent = vibeCache[item.utterance_id];
                 textEl.appendChild(em);
             }
-            delete vibeCache[item.utterance_id];
+            const emojis = vibeCache[item.utterance_id];
+            if (em.dataset.lastEmojis !== emojis) {
+                em.dataset.lastEmojis = emojis;
+                em.textContent = emojis;
+                if (window.twemoji) twemoji.parse(em, { folder: 'svg', ext: '.svg' });
+            }
         }
     });
 
