@@ -146,12 +146,49 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
     
+    // ── Hardware Acceleration Display ──
+    function updateHardwareDisplay(hw) {
+        const titleEl = document.getElementById("hw-title");
+        const descEl = document.getElementById("hw-desc");
+        const indEl = document.getElementById("hw-indicator");
+        if (!titleEl || !descEl) return;
+
+        if (hw && hw.has_nvidia_gpu) {
+            titleEl.textContent = hw.primary_gpu_name || "NVIDIA GPU";
+            const vram = hw.primary_gpu_vram_mb ? `${Math.round(hw.primary_gpu_vram_mb / 1024)}GB` : "CUDA";
+            const compute = hw.recommended_whisper_compute ? ` (${hw.recommended_whisper_compute})` : "";
+            descEl.textContent = `CUDA Active • ${vram}${compute}`;
+            if (indEl) indEl.className = "status-indicator online";
+        } else {
+            titleEl.textContent = "CPU Mode";
+            descEl.textContent = "Optimized int8 execution active";
+            if (indEl) indEl.className = "status-indicator";
+        }
+    }
+
+    async function fetchHardwareStatus() {
+        try {
+            const res = await fetch("/api/hardware-status");
+            if (res.ok) {
+                const data = await res.json();
+                updateHardwareDisplay(data);
+            }
+        } catch (e) {
+            console.warn("Could not fetch hardware status:", e);
+        }
+    }
+
+    fetchHardwareStatus();
     fetchSettings();
 
     const ws = new WebSocket(`ws://${window.location.host}/ws`);
     ws.onmessage = function(event) {
         const data = JSON.parse(event.data);
-        if (data.type === 'SettingsUpdated') {
+        if (data.type === 'InitialState') {
+            if (data.payload && data.payload.hardware) {
+                updateHardwareDisplay(data.payload.hardware);
+            }
+        } else if (data.type === 'SettingsUpdated') {
             const settings = data.payload;
             if(settings.subtitles_enabled !== undefined) document.getElementById("setting-subtitles-enabled").checked = settings.subtitles_enabled;
             if(settings.system_enabled !== undefined) document.getElementById("setting-system-enabled").checked = settings.system_enabled;

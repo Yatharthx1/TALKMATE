@@ -10,35 +10,34 @@ document.addEventListener("DOMContentLoaded", () => {
         log.scrollTop = log.scrollHeight;
     }
 
-    const ws = new WebSocket(`ws://${window.location.host}/ws`);
-
-    ws.onmessage = (event) => {
-        const data = JSON.parse(event.data);
-        
-        // Ignore VibeDetected on transcript page (kept exclusively for transparent overlay)
-        if (data.type === 'VibeDetected') return;
-        if (data.type !== 'TranscriptionCompleted') return;
-        
-        const payload = data.payload;
-        const segId = payload.utterance_id;
-        
+    function renderUtterance(payload) {
+        if (!payload || !payload.text) return;
+        const segId = payload.utterance_id || ("utt_" + Math.random().toString(36).substring(7));
         let textSpan = activeSpans[segId];
 
         if (!textSpan) {
             const speakerName = payload.speaker_name || "Unknown Speaker";
             const isUnknown = speakerName.toLowerCase().includes("unknown");
-            
+
             if (!currentSpeakerGroup || currentSpeakerGroup.speakerName !== speakerName) {
                 currentSpeakerGroup = document.createElement("div");
                 currentSpeakerGroup.className = "message";
                 currentSpeakerGroup.speakerName = speakerName;
-                
-                const d = new Date();
-                const timeStr = d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+
+                let timeStr;
+                if (payload.start_time !== undefined) {
+                    const totalSec = Math.floor(payload.start_time);
+                    const m = Math.floor(totalSec / 60);
+                    const s = totalSec % 60;
+                    timeStr = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+                } else {
+                    const d = new Date();
+                    timeStr = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                }
 
                 const speakerColorId = (payload.speaker_id || 0).toString().replace(/\D/g, '') || 0;
-                const speakerHtml = isUnknown 
-                    ? '' 
+                const speakerHtml = isUnknown
+                    ? ''
                     : `<div class="speaker-badge c${speakerColorId % 4}">${speakerName}</div>`;
 
                 currentSpeakerGroup.innerHTML = `
@@ -54,11 +53,11 @@ document.addEventListener("DOMContentLoaded", () => {
             textSpan = document.createElement("span");
             textSpan.className = "live-text";
             currentSpeakerGroup.querySelector('.text-blocks').appendChild(textSpan);
-            
+
             if (currentSpeakerGroup.querySelector('.text-blocks').children.length > 1) {
                 textSpan.insertAdjacentHTML('beforebegin', ' ');
             }
-            
+
             activeSpans[segId] = textSpan;
         }
 
@@ -67,19 +66,74 @@ document.addEventListener("DOMContentLoaded", () => {
         textSpan.textContent = payload.text.trim();
 
         scrollToBottom();
-    };
+    }
 
-    clearBtn.addEventListener("click", () => {
+    function connectWebSocket() {
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
+
+        ws.onopen = () => {
+            console.log("WebSocket connected to TalkMate server.");
+        };
+
+        ws.onmessage = (event) => {
+            try {
+                const data = JSON.parse(event.data);
+
+                if (data.type === 'InitialState') {
+                    const history = data.payload?.history || [];
+                    if (history.length > 0 && Object.keys(activeSpans).length === 0) {
+                        history.forEach(renderUtterance);
+                    }
+                    return;
+                }
+
+                if (data.type === 'ConversationCleared') {
+                    log.innerHTML = '';
+                    activeSpans = {};
+                    currentSpeakerGroup = null;
+                    return;
+                }
+
+                if (data.type === 'TranscriptionCompleted') {
+                    renderUtterance(data.payload);
+                    return;
+                }
+            } catch (e) {
+                console.error("Error processing WebSocket message:", e);
+            }
+        };
+
+        ws.onclose = () => {
+            console.warn("WebSocket closed. Reconnecting in 2 seconds...");
+            setTimeout(connectWebSocket, 2000);
+        };
+
+        ws.onerror = (err) => {
+            console.error("WebSocket error:", err);
+            ws.close();
+        };
+    }
+
+    // Connect live socket
+    connectWebSocket();
+
+    clearBtn.addEventListener("click", async () => {
         log.innerHTML = '';
         activeSpans = {};
         currentSpeakerGroup = null;
+        try {
+            await fetch('/api/transcript/clear', { method: 'POST' });
+        } catch (e) {
+            console.warn("Failed to clear remote transcript:", e);
+        }
     });
 
     exportBtn.addEventListener("click", () => {
         let text = "TalkMate Transcript\n===================\n\n";
         document.querySelectorAll(".message").forEach(msg => {
             const speaker = msg.querySelector(".speaker-badge")?.innerText || "Unknown";
-            
+
             const textBlocksDiv = msg.querySelector(".text-blocks");
             let content = "";
             if (textBlocksDiv) {
@@ -91,12 +145,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 content = parts.join(' ');
             }
             content = content.trim();
-            
-            const time = msg.querySelector(".timestamp").innerText;
-            text += `[${time}] ${speaker}: ${content}\n`;
+
+            const time = msg.querySelector(".timestamp")?.innerText || "00:00";
+            if (content) {
+                text += `[${time}] ${speaker}: ${content}\n`;
+            }
         });
 
-        const blob = new Blob([text], { type: "text/plain" });
+        const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;

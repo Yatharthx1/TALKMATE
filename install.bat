@@ -1,28 +1,29 @@
 @echo off
+chcp 65001 >nul
 echo ========================================================
-echo TalkMate Environment Setup
+echo       TalkMate Universal Environment Installer
 echo ========================================================
 echo.
 
-:: Check for python
+:: 1. Check for python installation
 python --version >nul 2>&1
 if %errorlevel% neq 0 (
-    echo Python is not installed or not in PATH! Please install Python 3.10+ first.
+    echo [ERROR] Python is not installed or not in PATH!
+    echo Please install Python 3.10+ from https://www.python.org/
     pause
-    exit /b
+    exit /b 1
 )
 
-:: Safety check to ensure TalkMate isn't already running in the background
+:: 2. Safety check: ensure TalkMate isn't already running in the background
 if exist .venv\Scripts\pythonw.exe (
     ren .venv\Scripts\pythonw.exe pythonw.exe.locked >nul 2>&1
     if %errorlevel% neq 0 (
         echo.
-        echo [ERROR] TalkMate is currently running in the background!
-        echo Please close the TalkMate Desktop Overlay before running the installer.
-        echo ^(You can also use Task Manager to end 'pythonw.exe'^)
+        echo [ERROR] TalkMate Desktop Overlay is currently running!
+        echo Please close it before running the installer.
         echo.
         pause
-        exit /b
+        exit /b 1
     )
     ren .venv\Scripts\pythonw.exe.locked pythonw.exe >nul 2>&1
 )
@@ -31,30 +32,54 @@ if exist .venv\Scripts\python.exe (
     ren .venv\Scripts\python.exe python.exe.locked >nul 2>&1
     if %errorlevel% neq 0 (
         echo.
-        echo [ERROR] TalkMate server is currently running!
-        echo Please close the TalkMate terminal window before running the installer.
+        echo [ERROR] TalkMate server is currently running in another window!
+        echo Please close the terminal window before running the installer.
         echo.
         pause
-        exit /b
+        exit /b 1
     )
     ren .venv\Scripts\python.exe.locked python.exe >nul 2>&1
 )
 
-echo Creating virtual environment...
-python -m venv .venv
+:: 3. Create virtual environment if missing
+if not exist .venv\Scripts\activate.bat (
+    echo Creating virtual environment (.venv)...
+    python -m venv .venv
+)
 
-echo Activating environment...
+:: 4. Activate virtual environment
+echo Activating virtual environment...
 call .venv\Scripts\activate.bat
 
-echo Installing PyTorch with CUDA support (This may take a while)...
-pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu121
+:: Upgrade pip
+python -m pip install --upgrade pip
 
-echo Installing other dependencies...
+:: 5. Detect Hardware (NVIDIA GPU vs CPU)
+echo.
+echo Probing graphics hardware...
+where nvidia-smi >nul 2>&1
+if %errorlevel% equ 0 (
+    echo [HARDWARE] NVIDIA GPU detected!
+    echo Installing PyTorch with CUDA hardware acceleration...
+    pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu124
+) else (
+    echo [HARDWARE] No NVIDIA GPU detected.
+    echo Installing CPU-optimized PyTorch build...
+    pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+)
+
+:: 6. Install TalkMate dependencies
+echo.
+echo Installing core TalkMate dependencies...
 pip install -r requirements.txt
 
+:: 7. Run Hardware Compatibility & Diagnostics Check
 echo.
+echo Verifying installation and hardware acceleration...
+python setup_check.py
+
 echo ========================================================
-echo SUCCESS! TalkMate is installed.
-echo Double-click 'run.bat' to start the application.
+echo  SUCCESS! TalkMate is installed and ready.
+echo  Double-click 'run.bat' anytime to start the application.
 echo ========================================================
 pause

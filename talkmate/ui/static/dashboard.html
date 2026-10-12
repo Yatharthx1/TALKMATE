@@ -42,6 +42,14 @@
                 </div>
             </div>
 
+            <div class="status-card" id="hw-status-card" style="margin-top: 10px;">
+                <div class="status-indicator online" id="hw-indicator"></div>
+                <div class="status-text">
+                    <strong id="hw-title">Hardware</strong>
+                    <span id="hw-desc" style="font-size: 0.78rem; opacity: 0.85;">Detecting GPU...</span>
+                </div>
+            </div>
+
             <div class="launch-actions" style="margin-top: 20px; display: flex; flex-direction: column; gap: 10px;">
                 <button id="launch-qt-btn" class="btn primary-btn" style="text-align: center; background: #6d28d9; border: none; font-weight: bold;">
                     <i class="fa-solid fa-desktop"></i> <span id="qt-btn-text">Launch Desktop Overlay</span>
@@ -200,10 +208,11 @@
                     <div class="setting-group">
                         <div class="setting-header">
                             <label>Compute Device</label>
+                            <span class="desc">Auto detects NVIDIA GPU capabilities or falls back to optimized CPU.</span>
                         </div>
                         <select class="custom-select" id="setting-compute-device">
-                            <option value="auto">Auto (Detect CUDA)</option>
-                            <option value="cuda" selected>NVIDIA GPU (CUDA)</option>
+                            <option value="auto">Auto (Detect & Optimize)</option>
+                            <option value="cuda">NVIDIA GPU (CUDA)</option>
                             <option value="cpu">CPU Only</option>
                         </select>
                     </div>

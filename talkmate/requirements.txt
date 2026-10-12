@@ -1,8 +1,8 @@
-PyAudioWPatch
-numpy
-pytest
+PyAudioWPatch; sys_platform == 'win32'
+PyAudio; sys_platform != 'win32'
+numpy>=1.24.0
 torch
 torchaudio
-speechbrain
-faster-whisper
-`   
+speechbrain>=1.0.0
+faster-whisper>=1.0.0
+pytest>=7.0.0

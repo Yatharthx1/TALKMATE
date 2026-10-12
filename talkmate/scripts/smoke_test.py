@@ -51,10 +51,10 @@ def main() -> None:
     try:
         mgr.start()
     except RuntimeError as exc:
-        print(f"\n✗ Failed to start: {exc}", file=sys.stderr)
+        print(f"\n[ERROR] Failed to start: {exc}", file=sys.stderr)
         sys.exit(1)
 
-    print(f"✓ Locked onto: {mgr._loopback_device_name}")
+    print(f"[OK] Locked onto: {mgr.loopback_device_name}")
     print(f"  Native: {mgr._native_sr} Hz, {mgr._native_channels} ch")
     print(f"  Target: {mgr._target_sr} Hz, mono, int16")
     print(f"  Frame:  {mgr._frame_duration_ms} ms "
@@ -78,7 +78,7 @@ def main() -> None:
         elapsed = time.monotonic() - start
         with lock:
             total = state["frames"]
-        print(f"\n✓ Stopped cleanly after {elapsed:.1f}s — {total} frames captured.")
+        print(f"\n[OK] Stopped cleanly after {elapsed:.1f}s - {total} frames captured.")
 
 
 if __name__ == "__main__":

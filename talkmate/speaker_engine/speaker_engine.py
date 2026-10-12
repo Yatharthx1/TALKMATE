@@ -40,6 +40,13 @@ class SpeakerEngine:
     def apply_settings(self, settings: dict) -> None:
         if "speaker_detection" in settings:
             self.enabled = settings["speaker_detection"]
+        if "compute_device" in settings and hasattr(self, "_embedder") and self._embedder is not None:
+            dev = settings["compute_device"]
+            if getattr(self._embedder, "requested_device", None) != dev:
+                try:
+                    self._embedder = VoiceEmbedder(requested_device=dev)
+                except Exception as e:
+                    print(f"  [SPK] Notice: could not switch VoiceEmbedder device: {e}")
 
     def _on_audio_frame(self, frame: AudioFrame) -> None:
         try:

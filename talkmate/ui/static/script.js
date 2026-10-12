@@ -1,4 +1,4 @@
-const ws = new WebSocket(`ws://${window.location.host}/ws`);
+let ws = null;
 const container = document.getElementById('subtitles-container');
 
 let vibeCache = {};
@@ -6,6 +6,7 @@ let silenceTimer = null;
 let charLimit = 70;
 
 function applySettings(settings) {
+    if (!settings) return;
     if (settings.char_limit !== undefined) charLimit = settings.char_limit;
     if (settings.font_size !== undefined) document.documentElement.style.setProperty('--sub-font-size', settings.font_size + 'px');
     if (settings.primary_color !== undefined) document.documentElement.style.setProperty('--text-color', settings.primary_color);
@@ -24,69 +25,22 @@ function clearAll() {
 }
 
 function truncateText(text, maxChars) {
-    // Show the tail end of the text to keep it compact
     if (text.length <= maxChars) return text;
-    // Find a word boundary near the cutoff
     const cut = text.length - maxChars;
     const spaceIdx = text.indexOf(' ', cut);
     if (spaceIdx !== -1) return text.slice(spaceIdx + 1);
     return text.slice(cut);
 }
 
-// ─── WebSocket handler ───
-ws.onmessage = function (event) {
-    const data = JSON.parse(event.data);
-
-    if (data.type === 'SettingsUpdated') {
-        applySettings(data.payload);
-        return;
-    }
-
-    // Silence timer
-    clearTimeout(silenceTimer);
-    silenceTimer = setTimeout(clearAll, 2500);
-
-    // ─── Vibe (emoji) ───
-    if (data.type === 'VibeDetected') {
-        const payload = data.payload;
-        vibeCache[payload.utterance_id] = payload.emojis;
-        const row = document.querySelector(`[data-utt="${payload.utterance_id}"]`);
-        if (row) {
-            const textEl = row.querySelector('.sub-text');
-            if (textEl) {
-                let em = textEl.querySelector('.emoji-punchline');
-                if (!em) {
-                    em = document.createElement('span');
-                    em.className = 'emoji-punchline';
-                    textEl.appendChild(em);
-                }
-                if (em.dataset.lastEmojis !== payload.emojis) {
-                    em.dataset.lastEmojis = payload.emojis;
-                    em.textContent = payload.emojis;
-                    if (window.twemoji) twemoji.parse(em, { folder: 'svg', ext: '.svg' });
-                }
-            }
-        }
-        return;
-    }
-
-    if (data.type !== 'ConversationUpdated') return;
-
-    const timeline = data.payload.timeline;
+function renderTimeline(timeline) {
     if (!timeline || timeline.length === 0) return;
 
-    // Show up to the 4 most recent timeline items
     const recent = timeline.slice(-4);
-
-    // Build a list of (speakerId, item) preserving timeline order.
-    // If the same speaker appears multiple times, only keep the LAST one
-    // (the timeline engine already merged consecutive same-speaker items).
     const seen = {};
     const ordered = [];
     for (const item of recent) {
         const sid = item.speaker_id;
         if (sid in seen) {
-            // Update the existing entry
             ordered[seen[sid]] = item;
         } else {
             seen[sid] = ordered.length;
@@ -102,18 +56,15 @@ ws.onmessage = function (event) {
 
         let row = document.getElementById(rowId);
 
-        // ─── Create row if it doesn't exist ───
         if (!row) {
             row = document.createElement('div');
             row.className = 'speaker-row';
             row.id = rowId;
 
-            // Alternate left/right for visual separation
             row.classList.add(idx % 2 === 0 ? 'align-left' : 'align-right');
 
             const badge = document.createElement('div');
             badge.className = 'speaker-badge';
-            // Consistent color: parse the number from "spk_001"
             const m = item.speaker_id.match(/(\d+)/);
             const ci = m ? (parseInt(m[1]) - 1) % 4 : idx % 4;
             badge.classList.add('c' + ci);
@@ -126,10 +77,8 @@ ws.onmessage = function (event) {
             container.appendChild(row);
         }
 
-        // ─── Remove the dying class if it was scheduled for removal ───
         row.classList.remove('dying');
 
-        // ─── Update badge ───
         const badge = row.querySelector('.speaker-badge');
         const name = item.speaker_name;
         if (name && name !== 'Unknown' && name !== 'Unknown Speaker') {
@@ -139,20 +88,15 @@ ws.onmessage = function (event) {
             badge.style.display = 'none';
         }
 
-        // ─── Update text ───
-        // This is the key fix: we replace the ENTIRE text content at once.
-        // No individual word span tracking = no stale spans overlapping corrections.
         const textEl = row.querySelector('.sub-text');
         const rawText = (item.text || '').trim();
         const visibleText = truncateText(rawText, charLimit);
 
-        // Only re-render if text actually changed (avoids flicker)
         if (textEl.dataset.lastText !== visibleText || textEl.dataset.lastStatus !== item.status) {
             textEl.dataset.lastText = visibleText;
             textEl.dataset.lastStatus = item.status;
 
             if (item.status === 'partial') {
-                // Highlight the last word as "live"
                 const words = visibleText.split(/\s+/);
                 const lastWord = words.pop();
                 textEl.innerHTML = '';
@@ -168,11 +112,9 @@ ws.onmessage = function (event) {
             }
         }
 
-        // ─── Track for emoji attachment ───
         row.dataset.utt = item.utterance_id;
         row.dataset.status = item.status;
 
-        // Check vibe cache
         if (vibeCache[item.utterance_id]) {
             let em = textEl.querySelector('.emoji-punchline');
             if (!em) {
@@ -189,13 +131,82 @@ ws.onmessage = function (event) {
         }
     });
 
-    // ─── Remove rows for speakers no longer in the timeline ───
     Array.from(container.children).forEach(child => {
         if (!aliveRowIds.has(child.id) && !child.classList.contains('dying')) {
             killRow(child);
         }
     });
-};
+}
 
-ws.onopen = () => console.log('✅ Connected to TalkMate AI Engine');
-ws.onclose = () => console.log('❌ Lost connection to TalkMate AI Engine');
+function initWebSocket() {
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
+
+    ws.onopen = () => console.log('✅ Connected to TalkMate AI Engine');
+
+    ws.onclose = () => {
+        console.warn('❌ Disconnected from TalkMate. Reconnecting in 2s...');
+        setTimeout(initWebSocket, 2000);
+    };
+
+    ws.onerror = (err) => {
+        console.error('WebSocket error:', err);
+        ws.close();
+    };
+
+    ws.onmessage = function (event) {
+        try {
+            const data = JSON.parse(event.data);
+
+            if (data.type === 'InitialState') {
+                if (data.payload?.settings) applySettings(data.payload.settings);
+                if (data.payload?.timeline) renderTimeline(data.payload.timeline);
+                return;
+            }
+
+            if (data.type === 'SettingsUpdated') {
+                applySettings(data.payload);
+                return;
+            }
+
+            if (data.type === 'ConversationCleared') {
+                clearAll();
+                return;
+            }
+
+            clearTimeout(silenceTimer);
+            silenceTimer = setTimeout(clearAll, 3000);
+
+            if (data.type === 'VibeDetected') {
+                const payload = data.payload;
+                vibeCache[payload.utterance_id] = payload.emojis;
+                const row = document.querySelector(`[data-utt="${payload.utterance_id}"]`);
+                if (row) {
+                    const textEl = row.querySelector('.sub-text');
+                    if (textEl) {
+                        let em = textEl.querySelector('.emoji-punchline');
+                        if (!em) {
+                            em = document.createElement('span');
+                            em.className = 'emoji-punchline';
+                            textEl.appendChild(em);
+                        }
+                        if (em.dataset.lastEmojis !== payload.emojis) {
+                            em.dataset.lastEmojis = payload.emojis;
+                            em.textContent = payload.emojis;
+                            if (window.twemoji) twemoji.parse(em, { folder: 'svg', ext: '.svg' });
+                        }
+                    }
+                }
+                return;
+            }
+
+            if (data.type === 'ConversationUpdated') {
+                renderTimeline(data.payload.timeline);
+            }
+        } catch (e) {
+            console.error('Error handling WebSocket message in overlay:', e);
+        }
+    };
+}
+
+initWebSocket();

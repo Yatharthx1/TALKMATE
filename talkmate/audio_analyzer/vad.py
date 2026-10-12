@@ -35,6 +35,11 @@ class SileroVAD:
     def process(self, frame: AudioFrame) -> bool:
         """Processes a frame, rebuffering internally if needed, returns latest VAD state."""
         if self.model is None or torch is None:
+            # Automatic offline fallback: compute RMS energy for speech detection
+            pcm_arr = np.frombuffer(frame.pcm_bytes, dtype=np.int16)
+            if len(pcm_arr) > 0:
+                rms = np.sqrt(np.mean(pcm_arr.astype(np.float64)**2)) / 32768.0
+                return bool(rms > 0.015)
             return False
             
         # 1. Convert to float32 [-1, 1]
